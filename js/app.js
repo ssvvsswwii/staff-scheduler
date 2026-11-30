@@ -74,6 +74,7 @@ const S = {
   month:       new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   editMode:    false,
   dataLoaded:  false,
+  loadOk:      false,   // true only after a SUCCESSFUL data load — save is blocked unless true
   dirty:       false,
   selectedDay: null
 };
@@ -129,17 +130,24 @@ async function loadPublicData() {
     });
 
     S.dataLoaded = true;
+    S.loadOk = true;
     renderBranchLegend();
     renderCalendar();
   } catch (e) {
     S.dataLoaded = true;
-    toast('Load error: ' + e.message, 'error');
+    S.loadOk = false;
+    toast('Load error: ' + e.message + ' — reload before editing', 'error');
   }
 }
 
 // ── Save to Supabase ──────────────────────────────────────────────────────────
 async function saveData() {
   const btn = document.getElementById('saveBtn');
+  // ── Save guard: never overwrite the database if the data didn't load successfully ──
+  if (!S.loadOk) {
+    toast('Data not loaded — reload the page before saving', 'error');
+    return;
+  }
   btn.disabled = true; btn.textContent = '⏳ Saving…';
   try {
     await sbClear('assignments', 'date=gte.2000-01-01');
